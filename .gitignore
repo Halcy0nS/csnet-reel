@@ -1,0 +1,17 @@
+# Local matches and generated runs
+*.dem
+*.csz
+*.pt
+*.json
+*.mp4
+*.wav
+*.mp3
+**/render/
+**/clips/
+**/jobs/
+**/review.html
+!/review.html
+.env*
+.venv/
+__pycache__/
+.ruff_cache/

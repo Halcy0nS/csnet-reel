@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSNET · 对枪盲选</title>
+<style>
+*{box-sizing:border-box}body{background:#101214;color:#edece8;margin:3vh auto;max-width:1680px;padding:0 3vw;font:15px/1.6 system-ui,"Microsoft Yahei",sans-serif}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:24px;margin:0 auto 0 0}b{color:#d2ff68}main{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:26px;margin-top:22px}
+video{width:100%;display:block;background:black;aspect-ratio:16/9}nav{margin-top:16px}button{cursor:pointer;border:1px solid #41474c;background:#22272c;color:inherit;padding:10px;border-radius:5px;font:inherit}button:disabled{opacity:.45;cursor:default}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}#grid button{font:bold 16px monospace;padding:11px 0}button:hover,#grid .on{outline:2px solid #fff;outline-offset:1px}.pick,#choose{background:#d2ff68;color:#131913}button.seen{color:#999;border-color:#272b2d}
+p{color:#adb6bc}#stats{white-space:pre-wrap}#title{font:bold 24px monospace;margin-right:auto}#ids{overflow-wrap:anywhere;color:#d2ff68}
+@media(max-width:980px){main{grid-template-columns:1fr}#grid{grid-template-columns:repeat(10,1fr)}}@media(max-width:560px){#grid{grid-template-columns:repeat(5,1fr)}}
+</style>
+<header><h1>CSNET　/　对枪盲选</h1><b id="count"></b><button id="save">导出选择</button><button id="reveal">揭晓排名</button></header>
+<main><section><video controls playsinline preload="auto" id="vid"></video>
+<nav><span id="title"></span><button id="prev">← 上一条</button><button id="again">R 重播</button><button id="choose"></button><button id="next">下一条 →</button></nav>
+<p>空格暂停或播放，方向键切换，按 S 选中或取消。灰色表示看完，绿色表示入选。看完后自动播放下一条。选满 __PICK__ 条可揭晓。</p>
+<div id="ids"></div><p id="stats"></p></section>
+<aside id="grid"></aside></main>
+<script>
+const $=id=>document.getElementById(id),v=$('vid'),key='duel-__KEY__',fmt=i=>String(i).padStart(2,'0');
+let state={ids:[],seen:[],i:1},answer=null;
+try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
+const selected=new Set(state.ids),seen=new Set(state.seen);
+const ids=()=>[...selected].sort((a,b)=>a-b);
+function paint(){
+ try{localStorage.setItem(key,JSON.stringify({ids:ids(),seen:[...seen],i:state.i}))}catch{}
+ $('title').textContent=fmt(state.i)+' / __COUNT__';$('count').textContent='已选 '+selected.size+' / __PICK__　看完 '+seen.size+' / __COUNT__';
+ $('ids').textContent='已选编号　'+ids().map(fmt).join('  ');
+ $('choose').textContent=selected.has(state.i)?'S 取消':'S 入选';
+ $('choose').disabled=!!answer||(!selected.has(state.i)&&selected.size>=__PICK__);
+ $('reveal').disabled=selected.size!==__PICK__||!!answer;
+ for(let i=1;i<=__COUNT__;i++)$('c'+i).className=(i===state.i?'on ':'')+(selected.has(i)?'pick':seen.has(i)?'seen':'');
+ if(answer){let ranks=ids().map(i=>answer[i-1].r),hits=ranks.filter(x=>x<=__PICK__).length;
+ $('stats').textContent='当前镜头　模型第 '+answer[state.i-1].r+' 名　受害者预测胜率 '+(answer[state.i-1].p*100).toFixed(1)+'%\\n你的选择与模型前 __PICK__ 重合 '+hits+' 条。仅比较这 __COUNT__ 条内部排序。\\n'+ids().map(i=>fmt(i)+' → 第 '+answer[i-1].r+' 名').join('　')}
+}
+function go(i,play=true){if(i<1||i>__COUNT__)return;state.i=i;v.src='clips/'+fmt(i)+'.mp4';paint();if(play)v.play().catch(()=>{})}
+for(let i=1;i<=__COUNT__;i++){let b=document.createElement('button');b.id='c'+i;b.textContent=fmt(i);b.onclick=()=>go(i);$('grid').append(b)}
+v.onended=()=>{seen.add(state.i);paint();go(state.i+1)};
+$('prev').onclick=()=>go(state.i-1);$('next').onclick=()=>go(state.i+1);$('again').onclick=()=>go(state.i);
+$('choose').onclick=()=>{if(selected.has(state.i))selected.delete(state.i);else selected.add(state.i);paint()};
+$('reveal').onclick=()=>{if(confirm('揭晓后将显示胜率，并锁定本次选择。继续吗？')){answer=JSON.parse(atob('__DATA__'));paint()}};
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({batch:key,chosen:ids(),seen:[...seen]},null,2)],{type:'application/json'}));a.download='CSNET-selection.json';a.click()};
+document.onkeydown=e=>{let f={ArrowLeft:'prev',ArrowRight:'next',s:'choose',r:'again'}[e.key.length===1?e.key.toLowerCase():e.key];if(f||e.code==='Space'){e.preventDefault();if(e.repeat)return;if(f)$(f).click();else if(v.paused)v.play();else v.pause()}};
+go(state.i,false)
+</script></html>
